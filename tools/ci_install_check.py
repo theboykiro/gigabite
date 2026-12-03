@@ -17,8 +17,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-HOOKS = (("UserPromptSubmit", None, "recall"), ("SessionStart", None, "refresh"),
-         ("PreToolUse", "Agent|Task", "agent-model"))
+HOOKS = (("UserPromptSubmit", None, "recall"), ("SessionStart", None, "refresh"))
+# Registered only by `gigabite install --strict-agents`.
+STRICT = (("PreToolUse", "Agent|Task", "agent-model"),)
 
 
 def fail(msg: str) -> None:
@@ -56,14 +57,19 @@ def main() -> None:
             fail("still registered after uninstall: %r" % found)
         print("ok: no gigabite hooks in %s" % settings)
         return
-    if sys.argv[1:] != ["installed"]:
-        fail("usage: ci_install_check.py installed|uninstalled")
+    if sys.argv[1:] not in (["installed"], ["installed", "--default"]):
+        fail("usage: ci_install_check.py installed [--default]|uninstalled")
+    strict = "--default" not in sys.argv
 
     by_name = {}
     for event, matcher, hook in found:
         name = hook["args"][1] if hook.get("args") else hook["command"].rsplit("gg-", 1)[-1][:-3]
         by_name.setdefault(name, []).append((event, matcher, hook))
-    for event, matcher, name in HOOKS:
+    if not strict:
+        for name in ("agent-model", "delegate"):
+            if by_name.get(name):
+                fail("%s registered by a default install: %r" % (name, by_name[name]))
+    for event, matcher, name in HOOKS + (STRICT if strict else ()):
         entries = by_name.get(name, [])
         if len(entries) != 1:
             fail("%s registered %d times: %r" % (name, len(entries), entries))
@@ -80,14 +86,15 @@ def main() -> None:
         print("ok: %s on %s -> %r" % (name, event, hook))
 
     hook = lambda name: by_name[name][0][2]                      # noqa: E731
-    spawn = {"tool_name": "Agent", "tool_input": {"prompt": "x"}}
-    proc = run(hook("agent-model"), spawn)
-    if proc.returncode != 2 or "names no model" not in proc.stderr:
-        fail("agent-model let a spawn with no model through: %r" % proc)
-    spawn["tool_input"]["model"] = "sonnet"
-    proc = run(hook("agent-model"), spawn)
-    if proc.returncode != 0:
-        fail("agent-model blocked a spawn that names its model: %r" % proc)
+    if strict:
+        spawn = {"tool_name": "Agent", "tool_input": {"prompt": "x"}}
+        proc = run(hook("agent-model"), spawn)
+        if proc.returncode != 2 or "names no model" not in proc.stderr:
+            fail("agent-model let a spawn with no model through: %r" % proc)
+        spawn["tool_input"]["model"] = "sonnet"
+        proc = run(hook("agent-model"), spawn)
+        if proc.returncode != 0:
+            fail("agent-model blocked a spawn that names its model: %r" % proc)
     for name, payload in (("recall", {"prompt": "what did we decide", "session_id": "ci"}),
                           ("refresh", {"session_id": "ci"})):
         proc = run(hook(name), payload)

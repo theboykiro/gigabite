@@ -80,6 +80,6 @@ jobs:
             Get-Content -Raw bootstrap.ps1 | Invoke-Expression
             if ($LASTEXITCODE -ne 0) { Write-Host "bootstrap run $run failed"; exit 1 }
             if (-not (Test-Path (Join-Path $env:USERPROFILE 'gigabite\pyproject.toml'))) { exit 1 }
-            python tools/ci_install_check.py installed
+            python tools/ci_install_check.py installed --default
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
