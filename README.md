@@ -1,46 +1,26 @@
 # gigabite
 
 gigabite gives Claude Code a memory of your own past work. It indexes your Claude Code
-sessions, claude.ai chats, meeting notes and files on your Mac, and before Claude answers
-it pulls in what's relevant from the project your message is about. Nothing leaves your
-machine.
+sessions, claude.ai chats, meeting notes and files on your computer (Windows or Mac), and
+before Claude answers it pulls in what's relevant from the project your message is about.
+Your data never leaves your computer (see [Privacy](#privacy) for the downloads that
+installing needs).
+
+In these docs `~` means your user folder: `C:\Users\<you>` on Windows, `/Users/<you>` on
+a Mac. So `~/Knowledge` is `C:\Users\<you>\Knowledge` on Windows.
 
 **New to gigabite?** Start with the [Quickstart](docs/QUICKSTART.md) and the guide to
 [your Knowledge folder](docs/KNOWLEDGE.md). This README is the full reference.
 
 ## What you need
 
-- macOS, or Windows (see [Install on Windows](#install-on-windows)).
-- Apple's command line tools: `xcode-select --install`. They provide `git` and
-  `/usr/bin/python3`.
-- Python 3.9 or later **at `/usr/bin/python3`** (Apple's). A Homebrew or pyenv Python
-  doesn't count. Nothing to `pip install`.
-- Claude Code, installed and run at least once.
-
-## Install
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/theboykiro/gigabite/main/bootstrap.sh | bash
-```
-
-Then **quit and restart Claude Code**. It only reads the new settings when it starts.
-
-The one-liner checks your Mac, clones to `~/gigabite` and runs `install.sh`. Run it again
-to update. If you'd rather not pipe a script into a shell, clone and run it yourself.
-Clone into your home folder, not Desktop, Documents or Downloads, because macOS blocks
-background jobs there:
-
-```bash
-git clone https://github.com/theboykiro/gigabite.git ~/gigabite
-cd ~/gigabite && ./install.sh
-```
-
-The installer puts `gigabite` on your `PATH`, adds a managed block to
-`~/.claude/CLAUDE.md`, registers its hooks in `~/.claude/settings.json`, installs `/search`
-and `/core-setup`, creates `~/Knowledge` and `~/.core`, and builds the first index. On a first install it
-opens `~/Knowledge` in Finder, and the first Claude Code session afterwards says once what
-was created, so an install Claude Code ran for you doesn't leave the folder a surprise.
-It's safe to re-run, and it never overwrites your notes or your `core.md`.
+- **Windows:** Claude Code (installed and run at least once) and
+  [Git for Windows](https://git-scm.com/download/win). Everything else is set up for you.
+  See [Install on Windows](#install-on-windows).
+- **Mac:** Claude Code (installed and run at least once) and Apple's command line tools
+  (`xcode-select --install`), which provide `git` and the Python 3.9+ at
+  `/usr/bin/python3` that gigabite uses. A Homebrew or pyenv Python doesn't count.
+  Nothing to `pip install`. See [Install on a Mac](#install-on-a-mac).
 
 ## Install on Windows
 
@@ -65,6 +45,37 @@ and says which one, so you can take that to IT.
 On Windows the hooks run `gigabite.exe` directly, with no shell in between. Granola and
 the scheduled pulls are macOS-only, so the installer skips that step. To uninstall, run
 `gigabite uninstall`, then `uv tool uninstall gigabite`.
+
+## Install on a Mac
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/theboykiro/gigabite/main/bootstrap.sh | bash
+```
+
+Then **quit and restart Claude Code**. It only reads the new settings when it starts.
+
+The one-liner checks your Mac, clones to `~/gigabite` and runs `install.sh`. Run it again
+to update. If you'd rather not pipe a script into a shell, clone and run it yourself.
+Clone into your home folder, not Desktop, Documents or Downloads, because macOS blocks
+background jobs there:
+
+```bash
+git clone https://github.com/theboykiro/gigabite.git ~/gigabite
+cd ~/gigabite && ./install.sh
+```
+
+The installer puts `gigabite` on your `PATH`, adds a managed block to
+`~/.claude/CLAUDE.md`, registers its hooks in `~/.claude/settings.json`, installs `/search`
+and `/core-setup`, creates `~/Knowledge` and `~/.core`, and builds the first index. On a first install it
+opens `~/Knowledge` in Finder (Mac) or File Explorer (Windows), and the first Claude Code session afterwards says once what
+was created, so an install Claude Code ran for you doesn't leave the folder a surprise.
+It's safe to re-run, and it never overwrites your notes or your `core.md`.
+
+## Optional: strict agents
+
+`install` can also add two hooks that enforce one way of working with subagents (every
+spawn names its model; the third search in a row is delegated). They are off by default.
+See [install/README.md](install/README.md#optional-strict-agents).
 
 ## How it works
 
@@ -97,6 +108,9 @@ home folder can't be linked.
 
 ## Import your claude.ai chats
 
+macOS only for now: the steps below use Safari. On Windows, gigabite still indexes your
+Claude Code sessions and your Knowledge folder.
+
 claude.ai has no API for your chats, so you export them from the browser:
 
 1. Log in at claude.ai in Safari. Turn on **Safari → Settings → Advanced → Show features
@@ -127,13 +141,17 @@ pull at 11:00 and 18:00 on weekdays (or as soon as the Mac is awake and online a
 
 ## Troubleshooting
 
+Something not working? Run `gigabite check` and send the output to whoever set you up.
+
 - **Nothing gets recalled.** Did you restart Claude Code after installing? Does the
   message mention the project's name or a keyword, or start with `@project`? Run
   `gigabite project list` to see each project's keywords. Short replies like "ok, go on"
   never trigger recall.
 - **A linked folder recalls the wrong project.** Run `gigabite project bind <right-name>`
   in the folder, or `gigabite project bind --forget` to remove the link.
-- **`gigabite: command not found`.** Open a new terminal window: the installer added
+- **`gigabite: command not found` (Windows).** Open a new PowerShell window. If it is
+  still missing, run `uv tool update-shell`, then open a new window again.
+- **`gigabite: command not found` (Mac).** Open a new terminal window: the installer added
   gigabite to your `PATH` in `.zshrc` / `.bash_profile`. Or run
   `~/gigabite/bin/gigabite` directly.
 - **Something recent is missing.** Run `gigabite ingest` to refresh now, then
@@ -149,20 +167,33 @@ pull at 11:00 and 18:00 on weekdays (or as soon as the Mac is awake and online a
 ~/gigabite/uninstall.sh --yes      # no prompt (needed when not run from a terminal)
 ```
 
-On Windows: `gigabite uninstall` (same flags), then `uv tool uninstall gigabite`.
+On Windows, in PowerShell:
+
+```powershell
+gigabite uninstall                 # same flags as above
+uv tool uninstall gigabite
+Remove-Item -Recurse -Force "$env:USERPROFILE\gigabite"
+```
 
 It removes the launcher, the commands, the hooks, the router block and the scheduled jobs.
 **`~/Knowledge` and `~/.core` are never touched.** It then prints the `rm -rf ~/gigabite`
-for you to run. To remove a stored Granola key:
+for you to run (on Windows, the last line above does that). To remove a stored Granola key (Mac):
 `security delete-generic-password -s gigabite:granola`.
 
 ## Privacy
 
-Everything stays on your Mac. The index is a SQLite file in `~/Knowledge/.gigabite/`,
-your notes are plain files in `~/Knowledge`, and your protocol is `~/.core/core.md`.
-There's no server, no cloud service and no embedding model. Apart from installing and
-updating from GitHub, the only network call is the Granola pull, and only if you turn it
-on. Its key is kept in the keychain.
+Your data never leaves your computer. The index is a SQLite file in
+`~/Knowledge/.gigabite/`, your notes are plain files in `~/Knowledge`, and your protocol is
+`~/.core/core.md`. There's no server, no cloud service and no embedding model.
+
+What does use the network:
+
+- **Installing and updating** download gigabite and the tools it needs: the code from
+  GitHub, and on Windows uv (through winget), a Python and the build tool from PyPI.
+- **The optional Granola pull** (Mac) talks to Granola's API, and only if you turn it on.
+  Its key is kept in the keychain.
+
+Nothing else in gigabite makes a network call.
 Recall only ever shows the current project's history, so one client's material doesn't
 show up in another client's folder. Keep your own backup of `~/Knowledge`: it's the one
 thing a reinstall can't rebuild.

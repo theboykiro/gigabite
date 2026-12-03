@@ -14,6 +14,7 @@ blank slate.
 - **The "which project?" ask.** When a `[gigabite — this folder is not linked to a
   project]` block appears, ask the user and run the command it gives with *their*
   answer. Never pick the project yourself, and never from the folder name.
+<!-- gigabite:strict-agents:start -->
 - **Delegate by the operation's shape, not the task's. This is mandatory, not advice.**
   Context is re-read every turn, so what piles up in this thread is paid for again on
   every message. You MUST spawn a subagent whenever you need only the *conclusion* of
@@ -29,6 +30,7 @@ blank slate.
   edits and summaries; `opus` for architecture, security review, ambiguous judgement
   calls and the final QA gate. A spawn with no model is refused by a hook: re-issue
   it with one instead of doing the work yourself.
+<!-- gigabite:strict-agents:end -->
 - **Operating protocol.** The user's voice and working rules are in `~/.core/core.md`,
   imported below. Follow it. It is changed only through `/core-setup` or by the user.
 - **Saving knowledge.** Use the tool, never the working directory:
