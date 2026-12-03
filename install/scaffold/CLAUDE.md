@@ -14,14 +14,17 @@ blank slate.
 - **The "which project?" ask.** When a `[gigabite — this folder is not linked to a
   project]` block appears, ask the user and run the command it gives with *their*
   answer. Never pick the project yourself, and never from the folder name.
-- **Delegate by the operation's shape, not the task's.** Context is re-read every
-  turn, so what piles up in this thread is paid for again on every message. Spawn a
-  subagent whenever you need only the *conclusion* of an operation: scanning or
-  grepping many files, reading logs, transcripts or long output, sizing up an
-  unfamiliar area, any sweep whose raw output you would skim once and never quote.
-  Use `Explore` for a plain search and `general-purpose` for multi-step work. Read a
-  file directly only when you need its exact contents to edit or quote it; answer
-  quick calls inline.
+- **Delegate by the operation's shape, not the task's. This is mandatory, not advice.**
+  Context is re-read every turn, so what piles up in this thread is paid for again on
+  every message. You MUST spawn a subagent whenever you need only the *conclusion* of
+  an operation: scanning or grepping many files, reading logs, transcripts or long
+  output, sizing up an unfamiliar area, any sweep whose raw output you would skim once
+  and never quote. Concretely: on your **third** search or read call in a row that is
+  exploring rather than preparing an edit, stop and hand the rest of the sweep to a
+  subagent. "It's quicker to just grep it myself" is the failure this rule exists to
+  stop. Use `Explore` for a plain search and `general-purpose` for multi-step work.
+  Read a file directly only when you need its exact contents to edit or quote it;
+  answer genuinely quick calls (one lookup, one known file) inline.
 - **Every agent spawn names its `model`.** `sonnet` for search, fan-out, mechanical
   edits and summaries; `opus` for architecture, security review, ambiguous judgement
   calls and the final QA gate. A spawn with no model is refused by a hook: re-issue

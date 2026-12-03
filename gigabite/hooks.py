@@ -3,10 +3,11 @@
     gigabite hook recall        UserPromptSubmit: ambient recall
     gigabite hook refresh       SessionStart: keeps the index fresh
     gigabite hook agent-model   PreToolUse, matcher Agent|Task: every spawn names its model
+    gigabite hook delegate      PreToolUse: the third exploring call in a row is blocked once
 
 Each reads the hook payload on stdin. The contract with Claude Code, for all three:
 never fail the turn. Anything unreadable or unexpected exits 0 and prints nothing.
-The one deliberate non-zero exit is agent-model's 2, which blocks the call.
+The one deliberate non-zero exit is 2 (agent-model, delegate), which blocks the call.
 
 On macOS, `install/hooks/*.sh` are thin wrappers that hand the payload to these,
 so an existing install keeps the hook paths it registered.
@@ -25,7 +26,7 @@ from typing import Optional
 
 from . import config, osutil
 
-NAMES = ("recall", "refresh", "agent-model")
+NAMES = ("recall", "refresh", "agent-model", "delegate")
 
 
 # ---------------------------------------------------------------------------
@@ -240,6 +241,81 @@ def agent_model(payload: str) -> tuple:
 
 
 # ---------------------------------------------------------------------------
+# delegate
+# ---------------------------------------------------------------------------
+
+# The router block says: on the third exploring search or read in a row, hand the
+# sweep to a subagent. As prose that was ignored, so this makes it a mechanism.
+SWEEP_TOOLS = ("Grep", "Glob", "Read")
+# These end a streak: a spawn is the delegation itself; an edit means the reads
+# were preparing it rather than exploring.
+RESET_TOOLS = ("Agent", "Task", "Edit", "Write", "MultiEdit", "NotebookEdit")
+SWEEP_LIMIT = 3
+# A streak left alone this long is over, whatever it counted.
+STREAK_TTL = 600
+
+
+def _streaks_file() -> Path:
+    return config.MACHINE_DIR / "delegate-streaks.json"
+
+
+def delegate(payload: str, now: Optional[float] = None) -> tuple:
+    """(exit code, stderr) for a PreToolUse payload.
+
+    Counts consecutive Grep/Glob/Read calls per session. The call that makes the
+    SWEEP_LIMIT-th is blocked once, with the instruction to delegate, and the count
+    restarts, so a retry (or a genuine need to read) goes through: this nudges hard
+    but can never wedge a session. A subagent's own calls are never counted, since
+    the sweep is exactly what it was spawned to do. Anything unreadable proceeds.
+    """
+    now = time.time() if now is None else now
+    try:
+        event = json.loads(payload)
+    except ValueError:
+        return 0, ""
+    if not isinstance(event, dict):
+        return 0, ""
+    tool = event.get("tool_name")
+    sid = event.get("session_id")
+    if tool not in SWEEP_TOOLS + RESET_TOOLS or not isinstance(sid, str) or not sid:
+        return 0, ""
+    if event.get("agent_id") or event.get("agent_type"):
+        return 0, ""
+    path = _streaks_file()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            data = {}
+    except (OSError, ValueError):
+        data = {}
+    data = {k: v for k, v in data.items()
+            if isinstance(v, dict) and now - v.get("t", 0) < 86400}
+    cur = data.get(sid) or {}
+    n = cur.get("n", 0) if now - cur.get("t", 0) < STREAK_TTL else 0
+    blocked = False
+    if tool in RESET_TOOLS:
+        n = 0
+    else:
+        n += 1
+        if n >= SWEEP_LIMIT:
+            n, blocked = 0, True
+    data[sid] = {"n": n, "t": now}
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data), encoding="utf-8")
+    except OSError:
+        pass
+    if not blocked:
+        return 0, ""
+    return 2, ("gigabite: this sweep should be delegated. That is %d searches or reads in a "
+               "row. If you are exploring (not preparing an edit), spawn a subagent for the "
+               "rest of it: `Explore` for a plain search, `general-purpose` for multi-step "
+               "work, with `model` set (core.md section 6). If you really do need this exact "
+               "file for an edit or a quote, re-issue the call: it will go through.\n"
+               % SWEEP_LIMIT)
+
+
+# ---------------------------------------------------------------------------
 # entry
 # ---------------------------------------------------------------------------
 
@@ -250,6 +326,11 @@ def run(name: str) -> int:
         payload = "" if sys.stdin is None or sys.stdin.isatty() else sys.stdin.read()
         if name == "agent-model":
             code, err = agent_model(payload)
+            if err:
+                sys.stderr.write(err)
+            return code
+        if name == "delegate":
+            code, err = delegate(payload)
             if err:
                 sys.stderr.write(err)
             return code

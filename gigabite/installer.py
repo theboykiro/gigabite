@@ -49,8 +49,9 @@ START, END = "<!-- gigabite:router:start -->", "<!-- gigabite:router:end -->"
 # agent tool under its current and older name.
 HOOKS = (("UserPromptSubmit", None, "recall"),
          ("SessionStart", None, "refresh"),
-         ("PreToolUse", "Agent|Task", "agent-model"))
-HOOK_SCRIPTS = ("gg-recall.sh", "gg-refresh.sh", "gg-agent-model.sh")
+         ("PreToolUse", "Agent|Task", "agent-model"),
+         ("PreToolUse", "Grep|Glob|Read|Edit|Write|MultiEdit|NotebookEdit|Agent|Task", "delegate"))
+HOOK_SCRIPTS = ("gg-recall.sh", "gg-refresh.sh", "gg-agent-model.sh", "gg-delegate.sh")
 
 
 class _Stop(Exception):
@@ -1183,7 +1184,8 @@ class _Uninstall:
         if not WINDOWS or hook_dir.exists():
             for script, what in zip(HOOK_SCRIPTS, ("the ambient recall hook script",
                                                    "the index refresh hook script",
-                                                   "the agent-model hook script")):
+                                                   "the agent-model hook script",
+                                                   "the delegate hook script")):
                 self.remove_path(hook_dir / script, what)
             if hook_dir.is_dir():
                 self.remove_dir_if_empty(hook_dir, str(hook_dir))
