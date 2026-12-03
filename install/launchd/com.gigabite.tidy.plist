@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Template. Fill __DAILY_BIN__ / __LOG__ like the granola-pull plist. Runs the
      propose-only tidy nightly at 22:00 (a Mac asleep then runs it on wake).
-     It never moves files; `gigabite tidy --apply` does. -->
+     It never moves files; applying the proposal does. -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
