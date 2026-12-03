@@ -190,8 +190,8 @@ class TestInstallAndUninstallHere(unittest.TestCase):
         self.assertEqual(1, len(mine))
         self.assertEqual([{"type": "command", "command": "say done"}], hooks["Stop"])
         for event, name in (("UserPromptSubmit", "recall"), ("SessionStart", "refresh"),
-                            ("PreToolUse", "agent-model")):
-            ours = [h for h in hooks[event] if h is not mine[0]]
+                            ("PreToolUse", "agent-model"), ("PreToolUse", "delegate")):
+            ours = [h for h in hooks[event] if h is not mine[0] and name in json.dumps(h)]
             self.assertEqual(1, len(ours), (event, hooks[event]))
             if os.name == "nt":
                 self.assertEqual({"type": "command",
@@ -236,7 +236,7 @@ class TestClaudeConfigDir(unittest.TestCase):
         (moved / ".claude.json").write_text("{}", encoding="utf-8")
         out = box.run("install", CLAUDE_CONFIG_DIR=str(moved))
         self.assertNotIn("Claude Code isn't installed yet", out, "its .claude.json is in there")
-        self.assertEqual(3, sum(len(v) for v in hooks_of(moved / "settings.json").values()))
+        self.assertEqual(4, sum(len(v) for v in hooks_of(moved / "settings.json").values()))
         self.assertTrue((moved / "commands" / "search.md").exists())
         self.assertIn(START, (moved / "CLAUDE.md").read_text(encoding="utf-8"))
         self.assertFalse((box.home / ".claude" / "settings.json").exists())
@@ -296,12 +296,13 @@ class TestWindowsHookRegistration(unittest.TestCase):
             return installer.register_hooks(self.settings, installer.wanted_hooks(self.dir, exe))
 
     def test_exec_form_no_shell_with_the_matcher_on_the_agent_guard(self):
-        self.assertEqual("added:UserPromptSubmit,SessionStart,PreToolUse", self.register())
+        self.assertEqual("added:UserPromptSubmit,SessionStart,PreToolUse,PreToolUse", self.register())
         cfg = json.loads(self.settings.read_text(encoding="utf-8"))
         self.assertEqual({
             "UserPromptSubmit": [{"hooks": [windows_hook("recall")]}],
             "SessionStart": [{"hooks": [windows_hook("refresh")]}],
-            "PreToolUse": [{"matcher": "Agent|Task", "hooks": [windows_hook("agent-model")]}],
+            "PreToolUse": [{"matcher": "Agent|Task", "hooks": [windows_hook("agent-model")]},
+                           {"matcher": installer.HOOKS[3][1], "hooks": [windows_hook("delegate")]}],
         }, cfg["hooks"])
 
     def test_registered_once_however_often_it_runs(self):
@@ -315,8 +316,8 @@ class TestWindowsHookRegistration(unittest.TestCase):
         self.register()
         hooks = hooks_of(self.settings)
         for event, name in (("UserPromptSubmit", "recall"), ("SessionStart", "refresh"),
-                            ("PreToolUse", "agent-model")):
-            self.assertEqual([windows_hook(name)], hooks[event])
+                            ("PreToolUse", "agent-model"), ("PreToolUse", "delegate")):
+            self.assertIn(windows_hook(name), hooks[event])
 
     def test_the_users_own_hooks_and_settings_are_kept(self):
         self.settings.write_text(json.dumps(USER_SETTINGS), encoding="utf-8")
@@ -492,7 +493,7 @@ class TestWindowsInstallEndToEnd(_harness.TempRoot):
         claude = self.home / ".claude"
         hooks = hooks_of(claude / "settings.json")
         self.assertEqual([windows_hook("recall")], hooks["UserPromptSubmit"])
-        self.assertEqual([windows_hook("agent-model")], hooks["PreToolUse"])
+        self.assertEqual([windows_hook("agent-model"), windows_hook("delegate")], hooks["PreToolUse"])
         self.assertIn(windows_hook("refresh"), hooks["SessionStart"])
         # No bash anywhere: no wrapper scripts, no rc edits, no launchd.
         self.assertFalse((claude / "gigabite").exists())

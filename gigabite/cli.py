@@ -10,7 +10,7 @@
     gigabite reindex
     gigabite paths
     gigabite integrations
-    gigabite hook {recall,refresh,agent-model}
+    gigabite hook {recall,refresh,agent-model,delegate}
 """
 
 from __future__ import annotations

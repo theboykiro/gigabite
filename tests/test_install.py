@@ -560,9 +560,9 @@ class TestTheHooks(InstallCase):
     def test_the_agent_model_guard_is_on_pre_tool_use_for_the_agent_tool(self):
         hook = self.sandbox_.home / ".claude/gigabite/gg-agent-model.sh"
         self.assertEqual(
-            [{"matcher": "Agent|Task",
-              "hooks": [{"type": "command", "command": str(hook)}]}],
-            self.cfg["hooks"]["PreToolUse"])
+            {"matcher": "Agent|Task",
+             "hooks": [{"type": "command", "command": str(hook)}]},
+            self.cfg["hooks"]["PreToolUse"][0])
         self.assertTrue(os.access(str(hook), os.X_OK))
 
     def test_the_agent_model_guard_blocks_a_spawn_with_no_model_once_installed(self):
