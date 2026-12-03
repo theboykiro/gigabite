@@ -576,7 +576,8 @@ def _projects_notice() -> None:
     print("    gigabite project bind <name>      (run it in the project's folder)")
     print(dim("  That creates the project and links the folder to it. Answering when"))
     print(dim("  Claude asks which project a folder belongs to does the same thing."))
-    print(dim("  Until a folder is linked, nothing is recalled there."))
+    print(dim("  A message that names a project, a keyword it has, or @name recalls"))
+    print(dim("  it from any folder."))
     print()
 
 
@@ -682,18 +683,18 @@ def cmd_welcome(args) -> int:
         print(dim("  until you have done that."))
         print()
         if query:
-            print(bold("Then open it in a project folder and just ask:"))
+            print(bold("Then ask, naming the project:"))
             print()
             print(f'    "what did we decide about {query}?"')
         else:
-            print(bold("Then open it in a project folder and ask about past work."))
-        # The model is project-scoped, and saying otherwise is the fastest way to
-        # make a working install look broken: from ~ or an unlinked folder, nothing
-        # is recalled until the user says which project they are in.
-        print(dim("  Recall is scoped to the project the folder is linked to. The first"))
-        print(dim("  time you work in a folder, Claude asks which project it belongs to;"))
-        print(dim("  answer once. Started from your home folder, nothing is recalled"))
-        print(dim("  unless the prompt names a project: @name."))
+            print(bold("Then ask about past work, naming the project."))
+        # The order features/routing.py resolves a project in: @name, then the
+        # folder's link, then a keyword. A message that resolves to none recalls
+        # nothing, and saying otherwise makes a working install look broken.
+        print(dim("  Recall follows the message: name the project, a keyword it has,"))
+        print(dim("  or start with @name. A folder linked to a project recalls it for"))
+        print(dim("  every message; in a code folder that is not linked yet, Claude asks"))
+        print(dim("  once which project it belongs to. Otherwise nothing is recalled."))
         print()
         print(dim("Prefer the terminal? This works now, without restarting:"))
         print(dim(terminal_cmd))
