@@ -4,7 +4,7 @@ Indexes Claude Code sessions, exported Claude.ai chats, and the meeting notes yo
 hand over into one local full-text index, searchable from the terminal or through
 Claude Code.
 
-Pure standard library. Nothing leaves the device. See README.md.
+Pure standard library. Your data never leaves the device. See README.md.
 """
 
 __version__ = "0.1.0"

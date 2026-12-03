@@ -1,7 +1,7 @@
 # Your Knowledge folder
 
 **Everything gigabite knows lives in one place: the `Knowledge` folder in your home
-folder.** Open it in Finder any time. What's in it is what Claude can recall, so the
+folder.** Open it in Finder (Mac) or File Explorer (Windows) any time. What's in it is what Claude can recall, so the
 more you put in, the better Claude knows your work.
 
 ## How it's organised
@@ -20,12 +20,12 @@ Ask Claude to create it. The project's name becomes its first keyword automatica
 Add any other words you naturally use for the work, like the client or the product, so
 Claude recognises it however you refer to it.
 
-Create projects through Claude rather than by making a new folder in Finder. A folder
+Create projects through Claude rather than by making a new folder in Finder or File Explorer. A folder
 without a `_project.md` isn't recognised as a project when Claude recalls.
 
 ## Add to it
 
-- **Drop files into the project's folder** (or one of its layers) in Finder: notes,
+- **Drop files into the project's folder** (or one of its layers) in Finder or File Explorer: notes,
   specs, meeting transcripts, decks, screenshots. That's all there is to it.
 - **Or hand it to Claude.** Paste a transcript or attach a file and ask Claude to file
   it. It lands in the same place as if you'd dragged it there yourself.
@@ -48,7 +48,7 @@ Type `/search` in Claude Code, followed by a few words. It searches every projec
 
 ## Safe by design
 
-- Nothing in `Knowledge` leaves your Mac.
+- Nothing in `Knowledge` leaves your computer.
 - Claude only recalls from the project your message is about, so one client's material
   doesn't turn up in another client's work.
 - **Back it up.** Everything else can be reinstalled. Your Knowledge folder can't be

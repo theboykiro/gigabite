@@ -3,7 +3,9 @@
 Everything `gigabite install` (`install.sh` on macOS) copies onto the machine. Nothing
 here is imported by the `gigabite` package at runtime; the installer reads it from the
 checkout, which is why Windows installs gigabite editable. If you want to know what changed on your machine after
-installing, this is the list; `../uninstall.sh` takes each row back off again.
+installing, this is the list; `gigabite uninstall` (`../uninstall.sh` on macOS) takes each
+row back off again. `~` is your user folder: `C:\Users\<you>` on Windows, `/Users/<you>`
+on a Mac.
 
 | Directory | Installs to | What it is |
 |---|---|---|
