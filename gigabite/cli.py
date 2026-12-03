@@ -259,7 +259,10 @@ def _hook_targets(text: str) -> dict:
 
 
 def _check_command() -> tuple:
-    mine = osutil.launcher()
+    # On Windows the hooks run gigabite.exe by absolute path, while the launcher
+    # falls back to plain `gigabite` when that path needs quoting (a space in the
+    # user folder). So the hooks are compared to the exe itself, not the launcher.
+    mine = (osutil.gigabite_exe() if osutil.WINDOWS else None) or osutil.launcher()
     on_path = shutil.which("gigabite")
     text = _settings_text()
     targets = set(_hook_targets(text).values()) if text else set()

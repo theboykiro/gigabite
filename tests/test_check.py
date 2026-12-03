@@ -180,6 +180,23 @@ class TestCheck(CheckCase):
         self.assertFalse(row["ok"])
         self.assertIn("agent-model", row["detail"])
 
+    def test_windows_exe_under_a_folder_with_a_space_passes(self):
+        # The launcher falls back to plain `gigabite` there; the hooks keep the
+        # absolute exe, which is the one installed, so nothing is wrong.
+        self.index()
+        exe = self.home / "Jos\u00e9 M\u00fcller" / "bin" / "gigabite.exe"
+        exe.parent.mkdir(parents=True)
+        exe.write_text("")
+        hooks = {n: [{"hooks": [{"type": "command", "command": exe.as_posix(),
+                                 "args": ["hook", n]}]}] for n in ("recall", "refresh")}
+        (self.claude / "settings.json").write_text(json.dumps({"hooks": hooks}))
+        with mock.patch.object(cli.osutil, "WINDOWS", True), \
+                mock.patch.object(cli.osutil, "launcher", return_value="gigabite"), \
+                mock.patch.object(cli.osutil, "gigabite_exe", return_value=exe.as_posix()):
+            rows = self.checks()[1]
+        self.assertTrue(rows["gigabite command"]["ok"], rows)
+        self.assertTrue(rows["Claude Code hooks"]["ok"], rows)
+
     def test_status_points_at_check(self):
         self.install(names=("recall",))
         self.assertIn("gigabite check", run("status")[1])
