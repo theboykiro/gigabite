@@ -150,11 +150,12 @@ class TestInstallAndUninstallHere(unittest.TestCase):
         cls.addClassCleanup(box.destroy)
         plant_user_content(box.home, box.know)
         cls.before = tree(box.home)
-        cls.first = box.run("install")
+        cls.first = box.run("install", "--strict-agents")
         cls.installed = tree(box.home)
         cls.cfg_hooks = hooks_of(box.home / ".claude" / "settings.json")
         cls.search = (box.home / ".claude/commands/search.md").read_text(encoding="utf-8")
         cls.claude_md = (box.home / ".claude/CLAUDE.md").read_text(encoding="utf-8")
+        # Without the flag: the re-run keeps the choice the first one recorded.
         cls.second = box.run("install")
         cls.reinstalled = tree(box.home)
         cls.removal = box.run("uninstall", "--yes")
@@ -236,7 +237,7 @@ class TestClaudeConfigDir(unittest.TestCase):
         (moved / ".claude.json").write_text("{}", encoding="utf-8")
         out = box.run("install", CLAUDE_CONFIG_DIR=str(moved))
         self.assertNotIn("Claude Code isn't installed yet", out, "its .claude.json is in there")
-        self.assertEqual(4, sum(len(v) for v in hooks_of(moved / "settings.json").values()))
+        self.assertEqual(2, sum(len(v) for v in hooks_of(moved / "settings.json").values()))
         self.assertTrue((moved / "commands" / "search.md").exists())
         self.assertIn(START, (moved / "CLAUDE.md").read_text(encoding="utf-8"))
         self.assertFalse((box.home / ".claude" / "settings.json").exists())
@@ -489,7 +490,7 @@ class TestWindowsInstallEndToEnd(_harness.TempRoot):
 
     def test_install_then_uninstall(self):
         before = tree(self.home)
-        out = self.run_installer("install")
+        out = self.run_installer("install", "--strict-agents")
         claude = self.home / ".claude"
         hooks = hooks_of(claude / "settings.json")
         self.assertEqual([windows_hook("recall")], hooks["UserPromptSubmit"])

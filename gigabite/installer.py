@@ -52,6 +52,11 @@ HOOKS = (("UserPromptSubmit", None, "recall"),
          ("PreToolUse", "Agent|Task", "agent-model"),
          ("PreToolUse", "Grep|Glob|Read|Edit|Write|MultiEdit|NotebookEdit|Agent|Task", "delegate"))
 HOOK_SCRIPTS = ("gg-recall.sh", "gg-refresh.sh", "gg-agent-model.sh", "gg-delegate.sh")
+# The two guards enforce one working style (every spawn names a model, sweeps are
+# delegated), which would only confuse someone trying gigabite for the first time.
+# Registered with --strict-agents; uninstall removes them either way.
+STRICT_HOOKS = ("agent-model", "delegate")
+STRICT_START, STRICT_END = "<!-- gigabite:strict-agents:start -->", "<!-- gigabite:strict-agents:end -->"
 
 
 class _Stop(Exception):
@@ -284,12 +289,18 @@ gigabite installer — idempotent, additive, non-destructive.
     on a first install opens ~/Knowledge in Finder so you know it exists
   • puts `gigabite` on your PATH
   • installs the /search and /core-setup commands (user-level)
-  • wires the router block and three hooks into ~/.claude: ambient recall on every
-    prompt, a background index refresh when a session starts, and a guard that
-    makes every agent spawn name its model
+  • wires the router block and two hooks into ~/.claude: ambient recall on every
+    prompt, and a background index refresh when a session starts
   • offers to enable the "AI brain" integrations (Granola, more soon)
   • builds the initial index
 Nothing here overwrites content you already have. Re-run any time.
+
+  ./install.sh                      install, one line per step
+  ./install.sh --verbose            every file it touched, one line each
+  ./install.sh --strict-agents      also add two guards: every agent spawn names its
+                                    model, and the third search in a row is delegated
+  ./install.sh --no-strict-agents   take those two guards out again
+A re-run without either flag keeps the last choice.
 """
 
 INSTALL_HELP_WINDOWS = """\
@@ -298,21 +309,77 @@ gigabite installer: idempotent, additive, non-destructive.
     first install opens ~\\Knowledge in Explorer so you know it exists
   - checks `gigabite` is on your PATH (uv put it there)
   - installs the /search and /core-setup commands (user-level)
-  - wires the router block and three hooks into ~\\.claude: ambient recall on every
-    prompt, a background index refresh when a session starts, and a guard that
-    makes every agent spawn name its model
+  - wires the router block and two hooks into ~\\.claude: ambient recall on every
+    prompt, and a background index refresh when a session starts
   - builds the initial index
 Nothing here overwrites content you already have. Re-run any time.
 
-  gigabite install              install, one line per step
-  gigabite install --verbose    every file it touched, one line each
+  gigabite install                      install, one line per step
+  gigabite install --verbose            every file it touched, one line each
+  gigabite install --strict-agents      also add two guards: every agent spawn names
+                                        its model, and the third search in a row is
+                                        delegated
+  gigabite install --no-strict-agents   take those two guards out again
+A re-run without either flag keeps the last choice.
 """
 
 
-def wanted_hooks(cdir: Path, exe: Optional[str]) -> list:
-    """(event, matcher, hook) for the three hooks, in this platform's shape."""
+def _state_file() -> Path:
+    return config.MACHINE_DIR / "install.json"
+
+
+def _read_state() -> dict:
+    try:
+        state = json.loads(_state_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return state if isinstance(state, dict) else {}
+
+
+def strict_agents_chosen() -> bool:
+    """Whether this machine's install registers the strict-agents hooks, as the
+    last install recorded it. Read by `gigabite check`, never written there."""
+    return _read_state().get("strict_agents") is True
+
+
+def resolve_strict_agents(flag: Optional[bool], settings_text: str) -> bool:
+    """The flag when given; else the choice the last install recorded; else on
+    only when settings.json already registers one of the guards (an install from
+    before they were opt-in keeps them)."""
+    if flag is not None:
+        return flag
+    recorded = _read_state().get("strict_agents")
+    if isinstance(recorded, bool):
+        return recorded
+    return any(exec_hook_registered(settings_text, n) or ("gg-%s.sh" % n) in settings_text
+               for n in STRICT_HOOKS)
+
+
+def _record_strict_agents(on: bool) -> None:
+    state = _read_state()
+    state["strict_agents"] = on
+    path = _state_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+
+
+def router_block(text: str, strict: bool) -> str:
+    """The router block with the strict-agents bullets kept or cut, markers gone."""
+    i, j = text.find(STRICT_START), text.find(STRICT_END)
+    if i == -1 or j < i:
+        return text
+    inner = text[i + len(STRICT_START):j].strip("\n") + "\n" if strict else ""
+    tail = text[j + len(STRICT_END):].lstrip("\n")
+    return text[:i] + inner + tail
+
+
+def wanted_hooks(cdir: Path, exe: Optional[str], strict: bool = True) -> list:
+    """(event, matcher, hook) for the hooks this install registers, in this
+    platform's shape. The strict-agents guards only when *strict*."""
     out = []
     for event, matcher, name in HOOKS:
+        if not strict and name in STRICT_HOOKS:
+            continue
         if WINDOWS:
             hook = {"type": "command", "command": exe, "args": ["hook", name]}
         else:
@@ -418,11 +485,30 @@ def _open_folder(path: Path) -> bool:
         return False
 
 
+def unregister_hooks(settings: Path, names: tuple) -> bool:
+    """Take *names* out of settings.json, with a backup. False when none was there
+    or the file cannot be parsed (left untouched)."""
+    try:
+        cfg = _read_json(settings)
+    except Exception:
+        return False
+    if not isinstance(cfg, dict) or not remove_hooks(cfg, names):
+        return False
+    shutil.copyfile(str(settings), str(settings) + ".gigabite-bak")
+    _write_json(settings, cfg)
+    return True
+
+
 def install(argv: list) -> int:
     verbose = os.environ.get("GIGABITE_VERBOSE", "0") == "1"
+    strict_flag = None
     for arg in argv:
         if arg in ("-v", "--verbose"):
             verbose = True
+        elif arg == "--strict-agents":
+            strict_flag = True
+        elif arg == "--no-strict-agents":
+            strict_flag = False
         elif arg in ("-h", "--help"):
             text = INSTALL_HELP_WINDOWS if WINDOWS else INSTALL_HELP
             sys.stdout.write(text + "\n")
@@ -562,11 +648,19 @@ def install(argv: list) -> int:
     ok("slash commands installed: %d" % wrote)
 
     # -----------------------------------------------------------------------
-    say("4/8  Wiring the conversational layer (router protocol + recall, refresh and agent-model hooks)")
+    settings = cdir / "settings.json"
+    try:
+        settings_text = settings.read_text(encoding="utf-8-sig")
+    except (OSError, ValueError):
+        settings_text = ""
+    strict = resolve_strict_agents(strict_flag, settings_text)
+    say("4/8  Wiring the conversational layer (router protocol + recall and refresh hooks%s)"
+        % (", strict-agents guards" if strict else ""))
     global_claude = cdir / "CLAUDE.md"
     if not global_claude.exists():
         global_claude.write_bytes(b"")
-    block = _read_md(repo / "install" / "scaffold" / "CLAUDE.md")[0].strip("\n")
+    block = router_block(_read_md(repo / "install" / "scaffold" / "CLAUDE.md")[0],
+                         strict).strip("\n")
     # The same placeholder the commands use, so the block names the launcher by
     # absolute path rather than trusting PATH in Claude Code's shell.
     block = block.replace("__GIGABITE_BIN__", launcher)
@@ -586,7 +680,6 @@ def install(argv: list) -> int:
     else:
         note("could not sync router protocol in %s" % claude_md_t)
 
-    settings = cdir / "settings.json"
     settings_t = osutil.tilde(settings)
     hook_dir = cdir / "gigabite"
     if not WINDOWS:
@@ -603,9 +696,15 @@ def install(argv: list) -> int:
         status = "no-exe"
     else:
         try:
-            status = register_hooks(settings, wanted_hooks(cdir, exe))
+            status = register_hooks(settings, wanted_hooks(cdir, exe, strict))
         except Exception:
             status = "error"
+    if not strict and settings.exists() and unregister_hooks(settings, STRICT_HOOKS):
+        ok("strict-agents guards removed (agent-model, delegate); --strict-agents puts them back")
+    try:
+        _record_strict_agents(strict)
+    except OSError:
+        pass
     if status.startswith("added:"):
         backup = Path(str(settings) + ".gigabite-bak")
         detail(ok, "hooks registered (%s)%s" % (status[len("added:"):],
@@ -623,13 +722,11 @@ def install(argv: list) -> int:
     elif WINDOWS:
         warn("could not register the hooks automatically (%s). Add them to %s by hand: "
              "%s with args [\"hook\", \"recall\"] on UserPromptSubmit, [\"hook\", \"refresh\"] "
-             "on SessionStart, [\"hook\", \"agent-model\"] on PreToolUse matching Agent|Task."
-             % (status, settings_t, exe))
+             "on SessionStart." % (status, settings_t, exe))
     else:
         warn("could not register the hooks automatically (%s). The scripts are in %s; add "
              "them to settings.json manually (gg-recall.sh on UserPromptSubmit, gg-refresh.sh "
-             "on SessionStart, gg-agent-model.sh on PreToolUse matching Agent|Task)."
-             % (status, hook_dir))
+             "on SessionStart)." % (status, hook_dir))
     if not WINDOWS:
         # The daily 18:00 job earlier installs scheduled is retired: the refresh
         # hook does its one remaining job. Unloaded through the seam, and only when
@@ -839,14 +936,18 @@ gigabite itself stays installed; the last line says how to remove it.
 """
 
 
-def remove_hooks(cfg: dict) -> bool:
+def remove_hooks(cfg: dict, names: Optional[tuple] = None) -> bool:
     """Drop gigabite's hooks from a parsed settings.json, in place. True if any.
 
-    Every event, not just the three the installer uses: an older install or a
+    Every event, not just the ones the installer uses: an older install or a
     hand edit may have put ours elsewhere. Filtered at the inner hook level: an
-    entry may carry the user's own hook alongside ours under one matcher.
+    entry may carry the user's own hook alongside ours under one matcher. With
+    *names*, only those hooks (an install turning the strict-agents guards off).
     """
     def ours(x) -> bool:
+        if names is not None:
+            return _exec_name(x) in names or any(
+                ("gg-%s.sh" % n) in json.dumps(x) for n in names)
         return _exec_name(x) is not None or any(n in json.dumps(x) for n in HOOK_SCRIPTS)
 
     hooks = cfg.get("hooks")
@@ -1116,7 +1217,7 @@ class _Uninstall:
 
     def step_conversational(self) -> None:
         say("3/6  Unwiring the conversational layer (router protocol + recall, refresh and "
-            "agent-model hooks)")
+            "strict-agents hooks)")
         global_claude = self.cdir / "CLAUDE.md"
         settings = self.cdir / "settings.json"
         claude_md_t, settings_t = osutil.tilde(global_claude), osutil.tilde(settings)

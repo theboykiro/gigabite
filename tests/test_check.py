@@ -97,11 +97,11 @@ class TestCheck(CheckCase):
 
     def test_a_missing_hook_is_named_with_a_fix(self):
         self.healthy()
-        self.install(names=("recall", "refresh"))
+        self.install(names=("recall",))
         code, rows = self.checks()
         self.assertEqual(code, 1)
         self.assertFalse(rows["Claude Code hooks"]["ok"])
-        self.assertIn("agent-model", rows["Claude Code hooks"]["detail"])
+        self.assertIn("refresh", rows["Claude Code hooks"]["detail"])
         self.assertIn("install", rows["Claude Code hooks"]["fix"])
 
     def test_hooks_pointing_at_a_deleted_launcher_fail(self):
@@ -169,6 +169,16 @@ class TestCheck(CheckCase):
             rows = self.checks()[1]
         self.assertTrue(rows["Claude Code hooks"]["ok"], rows)
         self.assertTrue(rows["gigabite command"]["ok"], rows)
+
+    def test_the_strict_agents_guards_are_missing_only_when_chosen(self):
+        self.healthy()
+        self.install(names=("recall", "refresh"))
+        self.assertTrue(self.checks()[1]["Claude Code hooks"]["ok"])
+        config.MACHINE_DIR.mkdir(parents=True, exist_ok=True)
+        (config.MACHINE_DIR / "install.json").write_text('{"strict_agents": true}')
+        row = self.checks()[1]["Claude Code hooks"]
+        self.assertFalse(row["ok"])
+        self.assertIn("agent-model", row["detail"])
 
     def test_status_points_at_check(self):
         self.install(names=("recall",))

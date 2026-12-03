@@ -289,7 +289,10 @@ def _check_hooks() -> tuple:
     text = _settings_text()
     if text is None:
         return (False, f"{_tilde(settings)} does not exist", _reinstall())
-    names = [name for _, _, name in installer.HOOKS]
+    # The strict-agents guards are opt-in: missing only when this install chose them.
+    strict = installer.strict_agents_chosen()
+    names = [name for _, _, name in installer.HOOKS
+             if strict or name not in installer.STRICT_HOOKS]
     targets = _hook_targets(text)
     missing = [n for n in names
                if n not in targets and f"gg-{n}.sh" not in text
@@ -297,7 +300,7 @@ def _check_hooks() -> tuple:
     if missing:
         return (False, f"{_and_list(missing)} not registered in {_tilde(settings)}",
                 _reinstall() + ", then restart Claude Code")
-    return (True, f"recall, refresh and agent-model registered in {_tilde(settings)}", None)
+    return (True, f"{_and_list(names)} registered in {_tilde(settings)}", None)
 
 
 def _check_claude_version() -> tuple:

@@ -51,11 +51,11 @@ jobs:
           python -m pip install --editable .
           $env:USERPROFILE = Join-Path $env:RUNNER_TEMP 'home'; $env:HOME = $env:USERPROFILE
           New-Item -ItemType Directory -Force $env:USERPROFILE | Out-Null
-          gigabite install
+          gigabite install --strict-agents
           if ($LASTEXITCODE -ne 0) { exit 1 }
           python tools/ci_install_check.py installed
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          gigabite install
+          gigabite install --strict-agents
           python tools/ci_install_check.py installed
           if ($LASTEXITCODE -ne 0) { exit 1 }
           gigabite uninstall --yes

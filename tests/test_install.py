@@ -445,23 +445,58 @@ class TestItIsIdempotent(InstallCase):
                      text.index("<!-- gigabite:router:end -->")]
         self.assertIn("\n@~/.core/core.md\n", block)
 
-    def test_the_router_block_says_when_to_delegate(self):
-        # core.md is never overwritten once it exists, so the router block is the one
-        # place a delegation rule reaches every install. Without it the main thread
-        # does every sweep itself, and pays for the output on every later turn.
+    def test_a_default_install_states_no_strict_agents_rule(self):
+        # The delegation and model rules come with their hooks, behind
+        # --strict-agents: a rule that claims a hook which is not there misleads.
         text = (self.sandbox_.home / ".claude/CLAUDE.md").read_text(encoding="utf-8")
         block = text[text.index("<!-- gigabite:router:start -->"):
                      text.index("<!-- gigabite:router:end -->")]
-        self.assertIn("Delegate by the operation's shape", block)
+        self.assertNotIn("Delegate by the operation's shape", block)
+        self.assertNotIn("Every agent spawn names its `model`", block)
+        self.assertNotIn("strict-agents", block)
+        cfg = json.loads((self.sandbox_.home / ".claude/settings.json").read_text())
+        self.assertNotIn("PreToolUse", cfg["hooks"])
 
-    def test_the_router_block_says_every_spawn_names_a_model(self):
-        # The tier rule in core.md §6 reaches only a core.md rendered after it
-        # shipped, and the agent-model hook refuses a spawn without a model. Said
-        # here, the first call names one instead of bouncing off the hook.
-        text = (self.sandbox_.home / ".claude/CLAUDE.md").read_text(encoding="utf-8")
-        block = text[text.index("<!-- gigabite:router:start -->"):
-                     text.index("<!-- gigabite:router:end -->")]
-        self.assertIn("Every agent spawn names its `model`", block)
+
+# ---------------------------------------------------------------------------
+class TestStrictAgentsIsOptIn(InstallCase):
+    """--strict-agents adds the agent-model and delegate guards, a re-run keeps the
+    last choice, and an install that already has them keeps them."""
+
+    def strict_state(self):
+        cfg = json.loads((self.sandbox.home / ".claude/settings.json").read_text())
+        text = (self.sandbox.home / ".claude/CLAUDE.md").read_text(encoding="utf-8")
+        hooks = json.dumps(cfg.get("hooks", {}).get("PreToolUse", []))
+        guards = ("gg-agent-model.sh" in hooks, "gg-delegate.sh" in hooks)
+        rules = ("Delegate by the operation's shape" in text,
+                 "Every agent spawn names its `model`" in text)
+        self.assertEqual(guards[0], guards[1])
+        self.assertEqual(guards, rules, "the router rules follow the hooks")
+        self.assertNotIn("strict-agents:", text)
+        return guards[0]
+
+    def test_the_flag_adds_both_guards_and_their_rules(self):
+        self.install("--strict-agents")
+        self.assertTrue(self.strict_state())
+
+    def test_a_re_run_without_the_flag_keeps_the_choice(self):
+        self.install("--strict-agents")
+        self.install()
+        self.assertTrue(self.strict_state())
+
+    def test_the_off_flag_takes_them_out_and_is_remembered(self):
+        self.install("--strict-agents")
+        self.install("--no-strict-agents")
+        self.assertFalse(self.strict_state())
+        self.install()
+        self.assertFalse(self.strict_state())
+
+    def test_an_install_that_already_has_them_keeps_them(self):
+        # From before the guards were opt-in: registered, and no choice recorded.
+        self.install("--strict-agents")
+        (self.sandbox.home / "Knowledge" / ".gigabite" / "install.json").unlink()
+        self.install()
+        self.assertTrue(self.strict_state())
 
 
 # ---------------------------------------------------------------------------
@@ -544,7 +579,7 @@ class TestTheHooks(InstallCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.sandbox_, cls.out = cls.install_once()
+        cls.sandbox_, cls.out = cls.install_once("--strict-agents")
         cls.cfg = json.loads((cls.sandbox_.home / ".claude/settings.json")
                              .read_text(encoding="utf-8"))
 
