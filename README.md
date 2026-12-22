@@ -65,8 +65,8 @@ cd ~/gigabite && ./install.sh
 ```
 
 The installer puts `gigabite` on your `PATH`, adds a managed block to
-`~/.claude/CLAUDE.md`, registers its hooks in `~/.claude/settings.json`, installs `/search`
-and `/core-setup`, creates `~/Knowledge` and `~/.core`, and builds the first index. On a first install it
+`~/.claude/CLAUDE.md`, registers its hooks in `~/.claude/settings.json`, installs `/search`,
+`/swarm` and `/core-setup`, creates `~/Knowledge` and `~/.core`, and builds the first index. On a first install it
 opens `~/Knowledge` in Finder (Mac) or File Explorer (Windows), and the first Claude Code session afterwards says once what
 was created, so an install Claude Code ran for you doesn't leave the folder a surprise.
 It's safe to re-run, and it never overwrites your notes or your `core.md`.
@@ -90,6 +90,9 @@ The [Quickstart](docs/QUICKSTART.md) walks a new user through first use, and
   client's history is safe to show.
 - **Search across everything** with `/search <words>` in Claude Code, or
   `gigabite search "<words>"` in a terminal.
+- **Build with several agents:** `/swarm <what to build>` splits the work across agents in
+  separate worktrees, has each change checked by an agent that didn't write it, and merges
+  one at a time. The protocol is [one file](install/claude-commands/swarm.md).
 - **Your protocol:** `/core-setup` fills in `~/.core/core.md`, which is loaded into every
   session. You can also edit that file by hand.
 - **Adding knowledge:** drop a file into `~/Knowledge/<project>/`, or run

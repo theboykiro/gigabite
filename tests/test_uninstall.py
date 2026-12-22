@@ -37,7 +37,7 @@ REPO = Path(__file__).resolve().parent.parent
 UNINSTALL = REPO / "uninstall.sh"
 ROUTER_BLOCK = (REPO / "install" / "scaffold" / "CLAUDE.md").read_text(encoding="utf-8")
 SKILLS = ("meeting-prep", "decision-record", "design-critique")
-COMMANDS = ("gg", "search", "search-status", "calendar", "meeting")
+COMMANDS = ("gg", "search", "swarm", "search-status", "calendar", "meeting")
 STALE_COMMANDS = ("recall-status", "granola")
 AGENTS = ("gg-builder", "gg-researcher", "gg-reviewer")
 MANAGED = "<!-- gigabite:managed -->\n"

@@ -290,7 +290,7 @@ class TestVerboseRestoresTheDetail(InstallCase):
                            "verbose added only %d lines" % (loud - quiet))
 
     def test_verbose_names_every_file_it_wrote(self):
-        for item in ("✓ /search", "✓ /core-setup", "seeded .core/core.md",
+        for item in ("✓ /search", "✓ /swarm", "✓ /core-setup", "seeded .core/core.md",
                      "seeded Knowledge/README.md"):
             self.assertIn(item, self.loud)
 

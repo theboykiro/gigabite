@@ -31,6 +31,9 @@ blank slate.
   calls and the final QA gate. A spawn with no model is refused by a hook: re-issue
   it with one instead of doing the work yourself.
 <!-- gigabite:strict-agents:end -->
+- **Swarm.** When the user says "swarm", or wants a build split across agents, run the
+  `/swarm` command and follow it. It is gigabite's own protocol: don't improvise one or
+  search the web for it.
 - **Operating protocol.** The user's voice and working rules are in `~/.core/core.md`,
   imported below. Follow it. It is changed only through `/core-setup` or by the user.
 - **Saving knowledge.** Use the tool, never the working directory:
