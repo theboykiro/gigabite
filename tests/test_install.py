@@ -65,7 +65,7 @@ WELCOME_FIRST = "gigabite is installed"
 #
 #   1/8 heading, store paths
 #   2/8 heading, linked + PATH, "open a new terminal" (the way to use what was made)
-#   3/8 heading, "slash commands installed: 2"
+#   3/8 heading, "slash commands installed: 3"
 #   4/8 heading, "Claude Code isn't installed yet" (true of the fake HOME), router +
 #       hooks (with the way to switch the hooks off)
 #   5/8 heading, the integrations menu — a note pointing at `gigabite integrations`
@@ -243,7 +243,7 @@ class TestQuietByDefault(InstallCase):
             self.assertIn(step, self.out)
 
     def test_the_per_item_confirmations_are_collapsed_into_a_count(self):
-        self.assertIn("slash commands installed: 2", self.out)
+        self.assertIn("slash commands installed: 3", self.out)
         for gone in ("✓ /search", "seeded .core/core.md"):
             self.assertNotIn(gone, "\n".join(self.preamble(self.out)),
                              "per-item line still printed in the quiet run: %s" % gone)
@@ -284,7 +284,7 @@ class TestVerboseRestoresTheDetail(InstallCase):
 
     def test_verbose_prints_materially_more_than_the_quiet_run(self):
         quiet, loud = len(self.preamble(self.quiet)), len(self.preamble(self.loud))
-        # Six per-item lines today: two commands, two seeded files, the router
+        # Seven per-item lines today: three commands, two seeded files, the router
         # block and the hooks.
         self.assertGreater(loud, quiet + 5,
                            "verbose added only %d lines" % (loud - quiet))
@@ -324,8 +324,8 @@ class TestQuieteningHidesNothingThatMatters(InstallCase):
         self.assertIn("kept your own /search", out)
         self.assertEqual(digest, hashlib.sha256(mine.read_bytes()).hexdigest(),
                          "overwrote a file gigabite did not write")
-        # And the count tells the truth about it rather than claiming two.
-        self.assertIn("slash commands installed: 1", out)
+        # And the count tells the truth about it rather than claiming three.
+        self.assertIn("slash commands installed: 2", out)
 
     def test_an_agent_of_the_users_own_is_left_alone(self):
         mine = self.sandbox.write(".claude/agents/gg-builder.md",
