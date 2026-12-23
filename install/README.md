@@ -9,7 +9,7 @@ on a Mac.
 
 | Directory | Installs to | What it is |
 |---|---|---|
-| `claude-commands/` | `~/.claude/commands/` | `/search` and `/core-setup`. `__GIGABITE_BIN__` is replaced with the launcher's absolute path at install time (`gigabite.exe` on Windows). |
+| `claude-commands/` | `~/.claude/commands/` | `/search`, `/swarm` (the protocol for building with several agents) and `/core-setup`. `__GIGABITE_BIN__` is replaced with the launcher's absolute path at install time (`gigabite.exe` on Windows). |
 | `hooks/` | `~/.claude/gigabite/` | The Claude Code hooks, registered in `~/.claude/settings.json`: `gg-recall.sh` (`UserPromptSubmit`, ambient recall), `gg-refresh.sh` (`SessionStart`, refreshes the index in the background; log: `~/Knowledge/.gigabite/refresh.log`. In the first session after a first install it also shows a one-time notice of what the install made) and, only with `--strict-agents` (see below), `gg-agent-model.sh` (`PreToolUse` on `Agent\|Task`, refuses an agent spawn that names no model) and `gg-delegate.sh` (`PreToolUse` on the search, read, edit and spawn tools; blocks the third exploring Grep/Glob/Read in a row once and tells Claude to delegate the sweep). All four scripts are copied; only the registered ones run. macOS only: on Windows the same hooks are registered as `gigabite.exe` with `args` `["hook", "recall"]` and so on, and nothing is copied here. |
 | `scaffold/` | `~/.core/`, `~/Knowledge/`, `~/.claude/CLAUDE.md` | `core.md` (copied only if absent), the knowledge-base README, and the router block kept between markers in `~/.claude/CLAUDE.md`. |
 | `launchd/` | `~/Library/LaunchAgents/` | The optional Granola pull (11:00 and 18:00, weekdays). It's installed by `gigabite integrations`, only if you enable it. |

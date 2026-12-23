@@ -3,7 +3,7 @@
 #   • creates ~/.core and ~/Knowledge layout (copies templates only if absent), and
 #     on a first install opens ~/Knowledge in Finder so you know it exists
 #   • puts `gigabite` on your PATH
-#   • installs the /search and /core-setup commands (user-level)
+#   • installs the /search, /swarm and /core-setup commands (user-level)
 #   • wires the router block and three hooks into ~/.claude: ambient recall on every
 #     prompt, a background index refresh when a session starts, and a guard that
 #     makes every agent spawn name its model

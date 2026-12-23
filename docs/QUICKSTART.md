@@ -83,6 +83,8 @@ every session. You can run `/core-setup` again at any time, or edit the file dir
 ## Worth knowing
 
 - **Search everything:** type `/search` followed by a few words.
+- **Build something bigger:** type `/swarm` followed by what you want built, and Claude
+  splits it across several agents and checks their work.
 - **Be explicit:** start a message with `@project-name` to point Claude at that project.
 
 ## If something seems off

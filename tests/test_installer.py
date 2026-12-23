@@ -167,7 +167,7 @@ class TestInstallAndUninstallHere(unittest.TestCase):
             self.assertIn(rel, self.installed, rel)
 
     def test_the_commands_are_copied_with_the_launcher_filled_in(self):
-        for name in ("search", "core-setup"):
+        for name in ("search", "swarm", "core-setup"):
             self.assertIn(".claude/commands/%s.md" % name, self.installed)
         self.assertNotIn("__GIGABITE_BIN__", self.search)
         if os.name == "nt":
@@ -404,6 +404,17 @@ class TestWhatCountsAsOurs(unittest.TestCase):
         self.assertTrue(shipped)
         for path in shipped:
             self.assertTrue(installer.is_ours(path), path.name)
+
+    def test_every_shipped_command_is_installed_and_uninstalled(self):
+        """The installer copies by name, so a template it doesn't list never ships."""
+        source = (REPO / "gigabite" / "installer.py").read_text(encoding="utf-8")
+        for path in (REPO / "install" / "claude-commands").glob("*.md"):
+            self.assertGreaterEqual(source.count('"%s"' % path.stem), 2, path.name)
+
+    def test_the_router_block_points_swarm_at_the_command(self):
+        """A session asked for "swarm" by name has to know it is gigabite's."""
+        block = (REPO / "install" / "scaffold" / "CLAUDE.md").read_text(encoding="utf-8")
+        self.assertIn("`/swarm`", block)
 
     def test_a_users_own_command_that_calls_gigabite_is_not_ours(self):
         self.assertFalse(installer.is_ours(self.write(

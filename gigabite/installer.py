@@ -288,7 +288,7 @@ gigabite installer — idempotent, additive, non-destructive.
   • creates ~/.core and ~/Knowledge layout (copies templates only if absent), and
     on a first install opens ~/Knowledge in Finder so you know it exists
   • puts `gigabite` on your PATH
-  • installs the /search and /core-setup commands (user-level)
+  • installs the /search, /swarm and /core-setup commands (user-level)
   • wires the router block and two hooks into ~/.claude: ambient recall on every
     prompt, and a background index refresh when a session starts
   • offers to enable the "AI brain" integrations (Granola, more soon)
@@ -308,7 +308,7 @@ gigabite installer: idempotent, additive, non-destructive.
   - creates ~\\.core and ~\\Knowledge (copies templates only if absent), and on a
     first install opens ~\\Knowledge in Explorer so you know it exists
   - checks `gigabite` is on your PATH (uv put it there)
-  - installs the /search and /core-setup commands (user-level)
+  - installs the /search, /swarm and /core-setup commands (user-level)
   - wires the router block and two hooks into ~\\.claude: ambient recall on every
     prompt, and a background index refresh when a session starts
   - builds the initial index
@@ -612,7 +612,7 @@ def install(argv: list) -> int:
     # A slash command by one of our names may be the user's own work, so a file
     # that shows no sign of being ours is left exactly as it is.
     wrote = 0
-    for name in ("search", "core-setup"):
+    for name in ("search", "swarm", "core-setup"):
         src = repo / "install" / "claude-commands" / ("%s.md" % name)
         if not src.exists():
             continue
@@ -1156,7 +1156,7 @@ class _Uninstall:
         cmd_dir, agent_dir, skill_dir = (self.cdir / "commands", self.cdir / "agents",
                                          self.cdir / "skills")
         # The current commands, plus every one an older install may have left.
-        for name in ("gg", "search", "search-status", "calendar", "meeting", "core-setup",
+        for name in ("gg", "search", "search-status", "calendar", "meeting", "swarm", "core-setup",
                      "recall-status", "granola"):
             self.remove_managed(cmd_dir / ("%s.md" % name), "/%s" % name)
         for name in ("gg-builder", "gg-researcher", "gg-reviewer"):
